@@ -2,9 +2,10 @@ import calendar
 from datetime import date, timedelta
 from unittest.mock import patch
 
+import icalendar
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -395,6 +396,62 @@ class DownloadCalendarViewTests(TestCase):
         expected_end = today + timedelta(days=90)
         self.assertEqual(call_args[0][1], expected_start)
         self.assertEqual(call_args[0][2], expected_end)
+
+    def _event_urls(self, response):
+        cal = icalendar.Calendar.from_ical(response.content)
+        return [str(component["url"]) for component in cal.walk("VEVENT")]
+
+    @patch("events.models.Event.objects.get_user_events")
+    def test_download_calendar_season_url(self, mock_get_user_events):
+        """Season events link to the season detail page."""
+        season = Item.objects.create(
+            media_id="789",
+            source=Sources.MANUAL.value,
+            media_type=MediaTypes.SEASON.value,
+            title="Some Series",
+            image="https://example.com/image3.jpg",
+            season_number=2,
+        )
+        event = Event.objects.create(
+            item=season,
+            content_number=3,
+            datetime=timezone.make_aware(timezone.datetime(2024, 6, 15, 12, 0)),
+        )
+        mock_get_user_events.return_value = [event]
+
+        response = self.client.get(self.url, secure=True)
+
+        self.assertEqual(
+            self._event_urls(response),
+            ["https://testserver/details/manual/tv/789/some-series/season/2"],
+        )
+
+    @override_settings(URLS=["https://tracker.example.org"])
+    @patch("events.models.Event.objects.get_user_events")
+    def test_download_calendar_url_uses_configured_origin(
+        self,
+        mock_get_user_events,
+    ):
+        """A configured public origin wins over the request host."""
+        item = Item.objects.create(
+            media_id="456",
+            source=Sources.MANUAL.value,
+            media_type=MediaTypes.MOVIE.value,
+            title="Test Movie",
+            image="https://example.com/image2.jpg",
+        )
+        event = Event.objects.create(
+            item=item,
+            datetime=timezone.make_aware(timezone.datetime(2024, 6, 20, 18, 0)),
+        )
+        mock_get_user_events.return_value = [event]
+
+        response = self.client.get(self.url, HTTP_HOST="internal.invalid")
+
+        self.assertEqual(
+            self._event_urls(response),
+            ["https://tracker.example.org/details/manual/movie/456/test-movie"],
+        )
 
     def test_download_calendar_head_request(self):
         """Test that HEAD requests are allowed."""

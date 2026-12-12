@@ -14,6 +14,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from app import helpers
 from app.templatetags import app_tags
 from events import tasks
 from events.models import Event
@@ -154,7 +155,7 @@ def download_calendar(request, token: str):
         cal_event.add("dtend", dt_tz_aware)
         cal_event.add("dtstamp", now)
         item_url = app_tags.media_url(release.item)
-        cal_event.add("url", request.build_absolute_uri(item_url))
+        cal_event.add("url", helpers.build_absolute_app_url(request, item_url))
         cal.add_component(cal_event)
 
     # Return the iCal file
