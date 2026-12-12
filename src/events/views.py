@@ -14,6 +14,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from app.templatetags import app_tags
 from events import tasks
 from events.models import Event
 from users.models import User, WeekStartDayChoices
@@ -119,7 +120,7 @@ def reload_calendar(request):
 @login_not_required
 @csrf_exempt
 @require_http_methods(["GET", "HEAD", "PROPFIND"])
-def download_calendar(_, token: str):
+def download_calendar(request, token: str):
     """Download the calendar as a iCalendar file."""
     try:
         user = User.objects.get(token=token)
@@ -152,6 +153,8 @@ def download_calendar(_, token: str):
         cal_event.add("dtstart", dt_tz_aware)
         cal_event.add("dtend", dt_tz_aware)
         cal_event.add("dtstamp", now)
+        item_url = app_tags.media_url(release.item)
+        cal_event.add("url", request.build_absolute_uri(item_url))
         cal.add_component(cal_event)
 
     # Return the iCal file

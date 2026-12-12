@@ -373,6 +373,17 @@ class DownloadCalendarViewTests(TestCase):
         # Verify event count
         self.assertEqual(content.count("BEGIN:VEVENT"), 2)
 
+        # Each event links to the item's detail page as an absolute URL
+        unfolded = content.replace("\r\n ", "")
+        self.assertIn(
+            "URL:http://testserver/details/manual/anime/123/test-show",
+            unfolded,
+        )
+        self.assertIn(
+            "URL:http://testserver/details/manual/movie/456/test-movie",
+            unfolded,
+        )
+
         # Verify the date range passed to get_user_events
         mock_get_user_events.assert_called_once()
         call_args = mock_get_user_events.call_args
