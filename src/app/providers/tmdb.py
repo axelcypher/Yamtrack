@@ -17,6 +17,9 @@ base_params = {
     "api_key": settings.TMDB_API,
     "language": settings.TMDB_LANG,
 }
+# TMDB serves at most 500 pages of a list, but reports a larger total_pages when there are
+# more; page 501 is an error ("Invalid page: Pages start at 1 and max at 500").
+MAX_PAGES = 500
 
 
 def handle_error(error):
@@ -863,7 +866,7 @@ def get_changed_ids(media_type):
 
         changed_ids.update(str(result["id"]) for result in response.get("results", []))
 
-        total_pages = response.get("total_pages", 1)
+        total_pages = min(response.get("total_pages", 1), MAX_PAGES)
         if page >= total_pages:
             break
         page += 1
