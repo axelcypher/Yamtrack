@@ -17,8 +17,8 @@ base_params = {
     "api_key": settings.TMDB_API,
     "language": settings.TMDB_LANG,
 }
-# TMDB serves at most 500 pages of a list, but reports a larger total_pages when there are
-# more; page 501 is an error ("Invalid page: Pages start at 1 and max at 500").
+# TMDB serves at most 500 pages of a list, but reports a larger total_pages when
+# there are more; page 501 is an error ("Pages start at 1 and max at 500").
 MAX_PAGES = 500
 
 

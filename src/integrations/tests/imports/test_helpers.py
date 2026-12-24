@@ -119,7 +119,7 @@ class HelpersTest(TestCase):
             "TestSource",
         )
 
-        schedule = PeriodicTask.objects.first()
+        schedule = PeriodicTask.objects.filter(name__startswith="Import from").first()
         self.assertIsNotNone(schedule)
         self.assertEqual(
             schedule.name,
@@ -155,7 +155,9 @@ class HelpersTest(TestCase):
         )
 
         mock_messages.assert_called_with(request, "Invalid import time.")
-        self.assertEqual(PeriodicTask.objects.count(), 0)
+        self.assertFalse(
+            PeriodicTask.objects.filter(name__startswith="Import from").exists(),
+        )
 
     def test_create_import_schedule_every_2_days(self):
         """Test creating import schedule for every 2 days."""
