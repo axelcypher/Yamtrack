@@ -298,6 +298,21 @@ class Metadata(TestCase):
         self.assertEqual(result, {"10", "20", "30"})
         self.assertEqual(mock_api_request.call_count, 2)
 
+    @patch("app.providers.tmdb.timezone.localdate")
+    @patch("app.providers.tmdb.services.api_request")
+    def test_movie_changes_stops_at_page_limit(self, mock_api_request, mock_localdate):
+        """Test that TMDB is never asked for more pages than it serves."""
+        mock_localdate.return_value = date(2026, 4, 5)
+        mock_api_request.side_effect = lambda *_args, params, **_kwargs: {
+            "results": [{"id": params["page"]}],
+            "total_pages": 507,
+        }
+
+        result = tmdb.movie_changes()
+
+        self.assertEqual(len(result), 500)
+        self.assertEqual(mock_api_request.call_count, 500)
+
     def test_tmdb_season_image_falls_back_to_tv_poster(self):
         """Test seasons without a poster reuse the show poster."""
         tv_data = {
